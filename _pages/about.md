@@ -2,7 +2,7 @@
 layout: default
 title: About
 permalink: /
-nav: true
+nav: false
 nav_order: 1
 description: 星汉 Xinghan 的个人主页，记录学术兴趣、技术实践、作品与个人思考。
 ---

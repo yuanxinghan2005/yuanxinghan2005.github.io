@@ -10,7 +10,7 @@ contact_note:
 description: > # the ">" symbol means to ignore newlines until "footer_text:"
   星汉 Xinghan 的个人主页：记录学术兴趣、技术实践、作品与个人思考。
 footer_text: >
-  © 星汉 Xinghan，保留所有权利。基于
+  保留所有权利。基于
   <a href="https://github.com/alshedivat/al-folio" target="_blank" rel="noopener">al-folio</a> 构建并托管于 GitHub Pages。
   首页图片由用户提供，原始来源待确认。
 keywords: Xinghan, 星汉, academic, portfolio, Agents, AI, game theory, economics
