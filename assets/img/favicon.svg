@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">星汉 Xinghan</title>
+  <rect width="64" height="64" rx="12" fill="#102039"/>
+  <path d="M18 18 46 46M46 18 18 46" fill="none" stroke="#f5efe6" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 8 35 25 52 28 35 31 32 48 29 31 12 28 29 25Z" fill="#c85f7b"/>
+  <circle cx="32" cy="28" r="3.5" fill="#fff8ed"/>
+</svg>

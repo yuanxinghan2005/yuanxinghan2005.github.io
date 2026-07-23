@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://yuanxinghan2005.github.io/sitemap.xml
