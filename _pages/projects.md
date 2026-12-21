@@ -16,6 +16,8 @@ nav_order: 2
     <p>用于观察问题、构建系统与验证想法的实践记录。</p>
   </header>
 
+  <p><a href="/math-map/">数学概念地图 ↗</a>　浏览数学定义、公式和配图，沿概念之间的引用继续探索。</p>
+
   <aside class="xh-demo-notice" role="note">以下内容由 Agent 生成，仅用于预览网站版式，不代表真实作品或个人观点。</aside>
 
 {% assign sorted_projects = site.projects | sort: "importance" %}
