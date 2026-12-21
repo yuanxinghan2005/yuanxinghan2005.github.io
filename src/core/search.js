@@ -624,6 +624,7 @@
     function choose(i) {
       var it = items[i];
       if (!it) return;
+      if (window.matchMedia('(pointer: coarse), (max-width:820px)').matches) input.blur();
       if (it.kind === 'region') hooks.onRegion && hooks.onRegion(it.id);
       else hooks.onNode && hooks.onNode(it.id);
       close();
@@ -689,7 +690,7 @@
         if (input.value) clear(); else { close(); input.blur(); }
       }
     });
-    input.addEventListener('blur', function () { setTimeout(close, 140); });
+    input.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== input) close(); }, 140); });
 
     results.addEventListener('mousedown', function (e) {
       var el = e.target.closest ? e.target.closest('.sr-item') : null;

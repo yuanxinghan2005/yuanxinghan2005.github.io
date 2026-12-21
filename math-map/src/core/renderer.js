@@ -620,7 +620,8 @@
       lodA.nodeName=smoothstep(2.1,2.68,level);
       lodA.trunkName=smoothstep(1.87,2.33,level);
       if(view.focus || C.exploreMode) lodA.nodeName=lodA.trunkName=1;
-      if (view.focus && W<=820) lodA.galaxyName=lodA.sectorName=lodA.clusterName=0;
+      if (compactMap()) lodA.galaxyName *= smoothstep(1.06,1.24,level);
+      if (view.focus && compactMap()) lodA.galaxyName=lodA.sectorName=lodA.clusterName=0;
       if(!C.showLabels)lodA.sectorName=lodA.galaxyName=lodA.clusterName=0;
       lodA.edgeFloor=.22+.55*smoothstep(.96,1.6,level);
     }
@@ -1759,8 +1760,16 @@
         if (fs1 < minPx) break;
         var m1 = build(fs1);                    // 副作用：ctx.font = 该档字号
         last = { fs: fs1, m: m1, scale: scales[i] };
-        var s1 = placeName(cx, cy, m1.bw, m1.bh, rank, kind, 0);
-        if (s1) { note(fs1, s1, scales[i], false); return { fs: fs1, m: m1, slot: s1, shrunk: scales[i] < 1 }; }
+        var space = scales[i] === 1 && kind === 'sector' && compactMap() && lodA.localScale <= 1.08 ? 10 : 0;
+        var s1 = placeName(cx, cy, m1.bw, m1.bh + space, rank, kind, 0);
+        // 手机只显示七个学科时，先微调高度，尽量让标签保持易点的尺寸。
+        if (!s1 && space) {
+          for (var delta = 6; delta <= 24 && !s1; delta += 6) {
+            s1 = placeName(cx, cy-delta, m1.bw, m1.bh + space, rank, kind, 0) ||
+              placeName(cx, cy+delta, m1.bw, m1.bh + space, rank, kind, 0);
+          }
+        }
+        if (s1) { note(fs1, s1, scales[i], s1.y !== cy); return { fs: fs1, m: m1, slot: s1, shrunk: scales[i] < 1 }; }
       }
       if (!last) return null;
       /* 第二趟：锚点真的放不下（另一种大标签占着它）⇒ 才允许挪**一小步**。
@@ -1788,9 +1797,12 @@
       return null;
     }
 
+    function compactMap() { return W <= 820 || (W <= 980 && H <= 500); }
+
     function drawSectorNames() {
       var a = lodA.sectorName;
-      var fs0 = U.clamp(26 * Math.pow(view.cam.k, 0.12), 17, 34);
+      var compact = compactMap();
+      var fs0 = compact ? U.clamp(Math.min(W, H) / 24, 14, 17) : U.clamp(26 * Math.pow(view.cam.k, 0.12), 17, 34);
       ctx.save();
       /* 右边那些 40 / +22 / 0.22 是**尺寸公式**：换字号时得跟着重算，
          所以整段抽成 build(fs)，不能只改 ctx.font。 */
@@ -1810,12 +1822,12 @@
         var pick = placeBigName(p.x, p.y, fs0, 2, 'sector', function (fs) {
           ctx.font = '800 ' + fs.toFixed(1) + 'px ' + T.font;
           var tw = measure(ctx, text, ctx.font);   // 缓存键含 displayLang ⇒ 中英分别量
-          var ls = fs * 0.22;
+          var ls = fs * (compact ? .06 : .22);
           /* ⚠️ 内边距也得跟着缩：只缩字号时固定 +40/+22 把框卡在那里，
              缩到 64% 框只小 16%，根本挤不进缝隙（踩过）。 */
           var ks = fs / fs0;
           return { tw: tw, ls: ls,
-            bw: tw + ls * (nch - 1) + 40 * ks, bh: fs + 22 * ks };
+            bw: tw + ls * (nch - 1) + (compact ? 22 : 40) * ks, bh: fs + (compact ? 18 : 22) * ks };
         }, s.id);
         // 放不下就不画（但现在是「缩到 64% 还放不下」才算放不下）
         if (!pick) return;
@@ -1834,7 +1846,7 @@
         var chars = text.split('');
         var total = tw + ls * (chars.length - 1);
         var cx = p.x - total / 2;
-        ctx.fillStyle = U.rgba(s.color, 0.96);
+        ctx.fillStyle = compact && T.scheme === 'dark' ? U.mixWithWhite(s.color,.62) : U.rgba(s.color, 0.96);
         ctx.textAlign = 'left';
         chars.forEach(function (ch) {
           ctx.fillText(ch, cx, cy + 1);
@@ -2722,7 +2734,7 @@
         ctx.lineWidth = lw;
         ctx.strokeStyle = stroke;
         ctx.strokeText(L.text, L.x, L.y);
-        var fill = (L.rank <= 1)
+        var fill = (L.rank <= 1 && !(compactMap() && T.scheme === 'dark'))
           ? U.rgba(MG.typeStyle(L.type).color, alpha)
           : U.rgba(T.ink, alpha);
         ctx.fillStyle = fill;

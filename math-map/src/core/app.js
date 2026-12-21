@@ -61,10 +61,70 @@
     var panelBody = document.getElementById('panel-body');
     var panelClose = document.getElementById('panel-close');
     var hintEl = document.getElementById('hint');
+    var narrow = global.matchMedia('(max-width:820px), (max-width:980px) and (max-height:500px)');
+    var sideSheet = global.matchMedia('(min-width:540px) and (max-height:500px)');
+    var more = document.getElementById('mobile-more');
+    var sheetToggle = document.getElementById('sheet-toggle');
+    var nodeTools = document.getElementById('node-tools');
+    var clearButton = document.getElementById('search-clear');
+    if (MG.isEn) {
+      more.setAttribute('aria-label','More tools');
+      nodeTools.textContent = 'Actions';
+      panelClose.setAttribute('aria-label','Close details');
+      clearButton.setAttribute('aria-label','Clear search');
+      sheetToggle.textContent = 'Expand';
+      hintEl.querySelector('.touch-guide').textContent = 'Tap a subject to zoom in. Drag to move, pinch to zoom. Tap the icon beside search for all concepts.';
+    }
+    function toggleTools(button, active) {
+      button.setAttribute('aria-expanded', String(active));
+    }
+    more.onclick = function () {
+      toggleTools(more, toolbar.classList.toggle('show-more'));
+    };
+    function hideMore() {
+      toolbar.classList.remove('show-more');
+      toggleTools(more, false);
+    }
+    searchInput.addEventListener('focus',hideMore);
+    document.addEventListener('pointerdown',function (event) {
+      if (!toolbar.contains(event.target)) hideMore();
+    });
+    document.addEventListener('keydown',function (event) {
+      if (event.key === 'Escape' && toolbar.classList.contains('show-more')) {
+        event.stopPropagation(); hideMore(); more.focus();
+      }
+    },true);
+    clearButton.onclick = function () {
+      searchInput.value = '';
+      searchInput.dispatchEvent(new Event('input'));
+      searchInput.focus();
+    };
+    function setExpanded(active) {
+      panelEl.classList.toggle('expanded',active);
+      toggleTools(sheetToggle,active);
+      sheetToggle.textContent = active ? (MG.isEn?'Collapse':'收起阅读') : (MG.isEn?'Expand':'展开阅读');
+    }
+    sheetToggle.onclick = function () { setExpanded(!panelEl.classList.contains('expanded')); };
+    nodeTools.onclick = function () {
+      toggleTools(nodeTools,panelEl.classList.toggle('show-actions'));
+      panelEl.scrollTop = 0;
+    };
+    function sizeForKeyboard() {
+      if (global.visualViewport) document.documentElement.style.setProperty('--visible-height', global.visualViewport.height+'px');
+    }
+    if (global.visualViewport) global.visualViewport.addEventListener('resize',sizeForKeyboard);
+    sizeForKeyboard();
 
     /* ------------------------------------------------------------ 建图 */
     var localPacks = (MG.packs || []).slice();
     var graph = MG.buildGraph(localPacks, MG.regions, MG.clusters);
+    var intro = document.getElementById('mobile-intro');
+    intro.querySelector('span').textContent = graph.sectors.length + (MG.isEn?' subjects · ':' 个学科 · ') +
+      graph.nodes.length + (MG.isEn?' concepts':' 个概念');
+    if (MG.isEn) {
+      intro.querySelector('strong').textContent = 'Math Concept Map';
+      intro.querySelector('footer').textContent = 'Tap a subject · Pinch to zoom';
+    }
     /* 布局三条路（优先级从高到低）：
        ① 构建期预计算（dist/layout.json / 单文件内联）：签名对得上 ⇒ 只写回坐标，
           **完全跳过 computeLayout 的 6–8s 求解**；
@@ -269,6 +329,10 @@
       wasAnimating = animating;
       if (dirty || animating || settleDraw) {
         var c = cam;
+        var av = narrow.matches && c.availRect();
+        var hideIntro = !av || !C.showLabels || !!view.focus || panelOpen || trunkOnly || !!subIds ||
+          c.k > C.camera.overview * 1.04 || Math.abs(c.ty - av.cy) > 18 || Math.abs(c.tx - av.cx) > 18;
+        if (intro.hidden !== hideIntro) intro.hidden = hideIntro;
         if (cloudDrawn.tex !== cloudTex || cloudDrawn.k !== c.k ||
           cloudDrawn.tx !== c.tx || cloudDrawn.ty !== c.ty || cloudDrawn.w !== c.viewW ||
           cloudDrawn.h !== c.viewH || cloudDrawn.dpr !== dpr) {
@@ -357,8 +421,13 @@
           out.bottom = Math.round(Math.min(vh * 0.40, vh - hr.top + 8));
         }
       }
-      if(vw <= 820 || (panelOpen && vw<1150))out.left=0;
-      out.top=Math.max(toolbar.getBoundingClientRect().bottom,searchBox.getBoundingClientRect().bottom)+8;
+      if(narrow.matches || (panelOpen && vw<1150))out.left=0;
+      // 横屏时图例和帮助分居两角，中间仍可用于学科名称。
+      if (narrow.matches && sideSheet.matches && !hintEl.querySelector('details').open)
+        out.bottom = Math.min(out.bottom, 14);
+      var toolsBottom = toolbar.getBoundingClientRect().bottom;
+      if (narrow.matches && toolbar.classList.contains('show-more')) toolsBottom = more.getBoundingClientRect().bottom + 4;
+      out.top=Math.max(toolsBottom,searchBox.getBoundingClientRect().bottom)+8;
       return out;
     }
     /** 把最新内缩交给相机（相机自己算可用矩形；LOD 不再读它，见 renderer.lodK0） */
@@ -394,12 +463,16 @@
       syncNarrowLegend();
       /* 记下变化前可用区中心的世界点（k 不动，只搬这一点的屏幕位置） */
       var av0 = null, w0 = null;
+      var rotated = narrow.matches && cam.viewW > 1 &&
+        (cam.viewW > cam.viewH) !== (global.innerWidth > global.innerHeight);
+      var overview = rotated && !intro.hidden && !view.focus && !trunkOnly && !subIds;
       try {
         av0 = cam.availRect();
         w0 = cam.toWorld(av0.cx, av0.cy);
       } catch (e) { av0 = null; }
-      C.camera.fitPadding=global.innerWidth<=820 ? 36 : 98;
-      searchInput.placeholder=global.innerWidth>820 && global.innerWidth<985 ?
+      C.camera.fitPadding=narrow.matches ? (sideSheet.matches ? 12 : 24) : 98;
+      C.camera.minZoom=C.camera.fitMinZoom=narrow.matches ? .032 : .06;
+      searchInput.placeholder=narrow.matches || global.innerWidth<985 ?
         (MG.isEn ? 'Search concepts…' : '搜索概念或关键词…') : tf(searchInput.dataset.tPh);
       var s = renderer.resize();
       /* ⛔ 2026-10-19：**dpr 在这里才真正决定画布像素数**（云雾层、读图层、主画布都按它）。
@@ -411,9 +484,14 @@
       readEl.width = Math.max(1, Math.round(s.w * dpr));
       readEl.height = Math.max(1, Math.round(s.h * dpr));
       syncInsets();
-      /* ⭐ 只平移：同一个世界点留在可用区中心 ⇒ 内容不会偏到左上角，
-         cam.k 一动不动 ⇒ 屏幕上的点/字大小不变、LOD 档不变（用户没滚轮就该如此）。 */
-      if (av0 && w0) keepCenter(av0, w0.x, w0.y);
+      // 旋转手机时让全图重新适配，近景保留缩放和当前焦点。
+      if (overview) {
+        cam.fit(graph.bbox(), C.camera.fitPadding);
+        C.camera.overview = cam.k;
+      } else if (rotated && panelOpen && view.focus && view.focus.type === 'node') {
+        setExpanded(false);
+        cam.animateTo(centerTargetFor(graph.byId[view.focus.id],cam.k));
+      } else if (av0 && w0) keepCenter(av0, w0.x, w0.y);
       requestDraw();
     }
     global.addEventListener('resize', resize);
@@ -424,8 +502,9 @@
     /** 面板遮住的屏幕区域：宽屏是右侧抽屉，窄屏是底部抽屉 */
     function panelInset() {
       if (!panelOpen) return { x: 0, y: 0 };
-      if (global.innerWidth > 820) return { x: 414, y: 0 };
-      return { x: 0, y: Math.min(cam.viewH * 0.48, Math.max(80, cam.viewH - 120)) };
+      if (!narrow.matches) return { x: 414, y: 0 };
+      if (sideSheet.matches) return { x: cam.viewW - panelEl.offsetLeft, y: 0 };
+      return { x: 0, y: Math.min(cam.viewH * 0.50, panelEl.offsetHeight) };
     }
 
     /** 把一个世界坐标点换算成「可见区正中」所需的相机中心 */
@@ -628,7 +707,13 @@
       onRegion: function (rid) { fitRegion(rid); },
       onCluster: function (cid) { fitCluster(cid); },
       onSubgraph: function (id, dir) { setSubgraph(id, dir); },
-      onClose: function () { panelOpen = false; requestDraw(); },
+      onClose: function () {
+        panelOpen = false;
+        setExpanded(false);
+        panelEl.classList.remove('show-actions');
+        toggleTools(nodeTools,false);
+        requestDraw();
+      },
       /* 内文概念跳转：panel 渲染完正文后调它把概念名包成链接（panel 自己不认识图）。
          ⭐ **全图匹配 + 两级样式**（near 蓝实线 / far 灰点线），不再只链直接邻居 ——
             见 xlink.js 头部注释。
@@ -938,6 +1023,7 @@
       var btn = e.target.closest ? e.target.closest('button') : null;
       if (!btn) return;
       var act = btn.getAttribute('data-act');
+      if (btn !== more && !btn.classList.contains('toggle')) hideMore();
       if (act === 'zoom-in') { cam.zoomBy(C.camera.zoomStep); requestDraw(); }
       else if (act === 'zoom-out') { cam.zoomBy(1 / C.camera.zoomStep); requestDraw(); }
       else if (act === 'fit') { fitAll(); requestDraw(); }
@@ -1689,10 +1775,11 @@
     /* 窄屏（竖屏手机 / 窄窗口）默认把图例**折起来**，而不是藏掉。
        ⚠️ 阈值必须和 styles.css 里那条 @media 保持一致。
        ⚠️ 只在「刚进入窄屏」时折一次 —— 每次都折的话，用户自己展开完一动窗口又没了。 */
-    var NARROW_W = 820;
+
     var wasNarrow = null;
     function syncNarrowLegend() {
-      var now = window.innerWidth <= NARROW_W;
+      var now = narrow.matches;
+      if (now !== wasNarrow) hideMore();
       var choice = legendChoice();
       if (now && wasNarrow !== true && !choice) legendEl.classList.add('collapsed');
       var hint = document.getElementById('hint');
@@ -2453,11 +2540,8 @@
           cam.k = U.clamp(savedCam.k, C.camera.minZoom, C.camera.maxZoom);
           cam.centerOn(savedCam.cx, savedCam.cy);
         } else {
-          /* ⭐ 2026-11-16：首次打开不再从「全图缩略图」推进到全部适配 —— 用户要的是
-             一进来就在图的中部、看得清星团名。k 取 fitK 的 startZoom 倍（实测 1.9~2.2
-             在 1600×900 与 390×844 都能读到星团名），中心仍用内容 bbox 中心；
-             ⛔ 不再 animateTo(fitK)：那会把画面拉回全图。 */
-          cam.k = U.clamp(fitK * (C.camera.startZoom || 2.0),
+          // 手机上从完整的学科分布开始，桌面仍直接展示主题。
+          cam.k = U.clamp(fitK * (narrow.matches ? 1 : C.camera.startZoom || 2.0),
             C.camera.minZoom, C.camera.maxZoom);
           cam.centerOn(cx, cy);
         }

@@ -31,7 +31,8 @@
       return {file,caption};
     });
     if(info.card && !/^(?:[a-z]+:|[/\\])/i.test(info.card.trim())) n.card=new URL(info.card,location.href).href;
-    if(info.en) n.label_en=info.en;
+    const englishName=info.en || data.englishNames?.[name];
+    if(englishName) n.label_en=englishName;
     byName.set(name,n);byId.set(id,n);nodes.push(n);
     const aka=[...(info.aliases||[]),name.normalize('NFKC').replace('σ','sigma').replace('ε','epsilon').replace('δ','delta').replaceAll('–','-')];
     MG.aliases.nodes.push({id,aka});
