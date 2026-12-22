@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
+<title data-t="星图">星图</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M9 9 23 15 12 24' stroke='%233552d8' stroke-width='1.7' fill='none' opacity='.5'/><circle cx='9' cy='9' r='3.2' fill='%233552d8'/><circle cx='23' cy='15' r='3.6' fill='%23a8741a'/><circle cx='12' cy='24' r='3.2' fill='%233552d8'/></svg>">
+<link rel="stylesheet" href="src/ui/styles.css" />
+<script>
+(function () {
+  try {
+    var q = /[?&]theme=(light|dark|auto)\b/.exec(location.search || '');
+    var stored = null;
+    try { stored = localStorage.getItem('localatlas.theme'); } catch (e) {}
+    var mode = q ? q[1] : (stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'light');
+    var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var de = document.documentElement;
+    de.dataset.theme = dark ? 'dark' : 'light';
+    de.dataset.themeMode = mode;
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="src/ui/katex.min.css" />
+<link rel="stylesheet" href="map.css">
+<style>
+#mg-loading {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--bg, #fff); color: var(--ink, #1c1c1e);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+               "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none; -webkit-user-select: none;
+  transition: opacity .4s ease-out;
+}
+#mg-loading.mgl-out { opacity: 0; pointer-events: none; }
+
+/* 三个点连成的一小段星座 —— 和站点图标同一个形状 */
+#mgl-mark { position: relative; width: 90px; height: 90px; margin-bottom: 20px; }
+#mgl-mark b {
+  position: absolute; height: 1px; border-radius: 1px;
+  background: #3552d8; opacity: .32; transform-origin: 0 50%;
+}
+#mgl-mark b:nth-of-type(1) { left: 14px; top: 14px; width: 65px; transform: rotate(17.9deg); }
+#mgl-mark b:nth-of-type(2) { left: 30px; top: 76px; width: 62px; transform: rotate(-42.4deg); }
+#mgl-mark i {
+  position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%; background: #3552d8;
+  animation: mgl-twinkle 2.4s ease-in-out infinite;
+}
+#mgl-mark i:nth-of-type(1) { left: 14px; top: 14px; }
+#mgl-mark i:nth-of-type(2) { left: 76px; top: 34px; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; animation-delay: .35s; background: #a8741a; }
+#mgl-mark i:nth-of-type(3) { left: 30px; top: 76px; animation-delay: .7s; }
+@keyframes mgl-twinkle {
+  0%, 100% { opacity: .26; transform: scale(.72); }
+  50%      { opacity: 1;   transform: scale(1.12); }
+}
+
+#mgl-name { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Microsoft YaHei", Georgia, serif;
+  font-size: 20px; font-weight: 600; letter-spacing: .14em; }
+html[data-theme="dark"] #mgl-mark b, html[data-theme="dark"] #mgl-mark i { background: #9fb4ff; }
+html[data-theme="dark"] #mgl-mark i:nth-of-type(2) { background: #e2b65c; }
+html[data-theme="dark"] #mgl-fill { background: linear-gradient(90deg, #7d93e6, #9fb4ff); }
+#mgl-text {
+  margin-top: 9px; min-height: 1.25em;
+  font-size: 12.5px; letter-spacing: .04em; color: var(--ink-soft, #7b818b);
+}
+#mgl-bar {
+  margin-top: 20px; width: 176px; height: 3px; border-radius: 3px;
+  background: var(--accent-bg, rgba(53, 82, 216, .12)); overflow: hidden;
+}
+/* ⚠️ 进度条只动 transform（走合成器）：主线程在 computeLayout 里卡死 4 秒时，
+      scaleX 照样在动；换成 width / background-position 就会冻住，看着像挂了。
+   ⚠️⚠️ 基础值（没有动画时那个 transform）必须**等于动画的终值 0.88**：
+      中途 JS 要接管进度时会 set 一个内联 transform 并把动画关掉，两者不等就会出现
+      「进度条忽然倒退」。（踩过：基础值是 .04 ⇒ 接管那一瞬间从 80% 跳回 4%。） */
+#mgl-fill {
+  display: block; width: 100%; height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, #6d82e6, #3552d8);
+  transform: scaleX(.88); transform-origin: 0 50%; will-change: transform;
+  animation: mgl-creep 9s cubic-bezier(.14, .62, .12, 1) forwards;
+}
+@keyframes mgl-creep { from { transform: scaleX(.04); } to { transform: scaleX(.88); } }
+#mg-loading.mgl-real #mgl-fill { animation: none; transition: transform .35s ease-out; }
+#mg-loading.mgl-fail #mgl-fill { background: #d0483c; }
+/* 关了 JS 时显示：静态索引页，不是隐藏文字（<noscript> 只在不跑脚本时渲染） */
+#mg-noscript { max-width: 720px; margin: 48px auto; padding: 0 20px; font-size: 14px; line-height: 1.8; color: #1c1c1e; }
+#mg-noscript h1 { font-size: 22px; margin: 0 0 12px; }
+#mg-noscript li { margin: 4px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  #mgl-mark i { animation: none; opacity: .8; }
+  #mgl-fill { animation: none; transform: scaleX(.55); }
+  #mg-loading { transition: none; }
+}
+</style>
+<script>
+window.__mgFatal = function (err) {
+  var msg = (err && (err.stack || err.message)) || String(err || '未知错误');
+  if (window.console) console.error('[星图]', err);
+  var show = function () {
+    /* 先撤掉首屏那层（z-index 200），否则错误框（99）永远被它盖住 */
+    if (window.MG && window.MG.loading) { try { window.MG.loading.hide(); } catch (e) {} }
+    if (document.getElementById('mg-fatal')) return;
+    var box = document.createElement('div');
+    box.id = 'mg-fatal';
+    box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;max-height:50vh;' +
+      'overflow:auto;z-index:99;background:#fff;border:1px solid rgba(200,60,60,.35);' +
+      'border-left:3px solid #D0483C;border-radius:10px;padding:14px 16px;' +
+      'box-shadow:0 12px 40px rgba(0,0,0,.16);white-space:pre-wrap;' +
+      'font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#3a2020';
+    box.textContent = '星图出错了（多半是某个内容包写错了）：\n\n' + msg;
+    document.body.appendChild(box);
+  };
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+};
+window.addEventListener('error', function (e) {
+  // 资源（图片/字体）加载失败不算，只管脚本本身的错误
+  if (e.target && e.target !== window && e.target.tagName) return;
+  window.__mgFatal(e.error || e.message || '脚本执行出错');
+}, true);
+</script>
+<meta name="star-map-version" content="df2e4ff95bb11201fd32">
+</head>
+<body>
+<div id="mg-loading" role="status" aria-live="polite">
+  <div id="mgl-mark" aria-hidden="true"><b></b><b></b><i></i><i></i><i></i></div>
+  <div id="mgl-name" data-t="星图">星图</div>
+  <div id="mgl-text" data-t="正在点亮星空…">正在点亮星空…</div>
+  <div id="mgl-bar"><span id="mgl-fill"></span></div>
+</div>
+<script>
+/* 首屏加载界面 —— 故意内联、不用任何模块：它必须比所有 src/core 更早可用。
+   ⚠️ 文案走 MG.t（键仍是中文原文，表在 src/data/i18n/ui.en.js）。
+      这时候 MG.t 可能还没定义（i18n.js 还没加载），所以必须容错；
+      首屏那两句另由 i18n 的 applyStatic 用 data-t 补一遍。 */
+window.MG = window.MG || {};
+(function (G) {
+  var MG = G.MG, doc = G.document;
+  var box = null, fill = null, textEl = null, gone = false, watchdog = 0;
+
+  function t(s) { return (typeof MG.t === 'function') ? MG.t(s) : s; }
+  function grab() {
+    if (box) return true;
+    box = doc.getElementById('mg-loading');
+    if (!box) return false;
+    fill = doc.getElementById('mgl-fill');
+    textEl = doc.getElementById('mgl-text');
+    return true;
+  }
+
+  /** 报一步：step(百分比, 说明)。百分比可省（只换文案）。 */
+  function step(pct, msg) {
+    if (gone || !grab()) return;
+    if (msg && textEl) textEl.textContent = t(msg);
+    if (typeof pct === 'number' && fill) {
+      box.classList.add('mgl-real');
+      fill.style.transform = 'scaleX(' + Math.min(1, Math.max(0.02, pct / 100)) + ')';
+    }
+    if (watchdog) { G.clearTimeout(watchdog); watchdog = 0; }
+  }
+
+  function hide(delay) {
+    if (gone || !grab()) return;
+    gone = true;
+    if (watchdog) { G.clearTimeout(watchdog); watchdog = 0; }
+    /* ⛔ 这里**不能**移除 `mgl-real`：一移除，`mgl-creep` 那层 9s 爬行动画就重新挂上，
+       并从 4% 重播 —— 用户看到的就是「补满 → 跳回起点 → 再爬一小段 → 淡出」。
+       （布局进缓存后只要 ~90ms，这一跳特别刺眼。）保留 mgl-real + 补一句内联
+       scaleX(1)，条子就停在满格上淡出。 */
+    box.classList.add('mgl-real');
+    box.classList.remove('mgl-fail');
+    if (fill) fill.style.transform = 'scaleX(1)';
+    box.classList.add('mgl-out');
+    /* ⚠️ 先淡出再摘掉节点；但**别把引用留着** —— 摘掉之后 step() 都是空操作。 */
+    G.setTimeout(function () {
+      if (box && box.parentNode) box.parentNode.removeChild(box);
+      box = fill = textEl = null;
+    }, delay === undefined ? 440 : delay);
+  }
+
+  /* 加载屏的最小展示时长（毫秒）。布局有了 localStorage 缓存之后，启动可能只有
+     100ms 不到 —— 直接淡出就是一次「闪白」，比慢慢出现还难看。宁可多留 ~0.3s。 */
+  var MIN_SHOW = 420;
+  var born = (G.performance && G.performance.now) ? G.performance.now() : Date.now();
+  function nowMs() { return (G.performance && G.performance.now) ? G.performance.now() : Date.now(); }
+
+  MG.loading = {
+    step: step,
+    done: function () {                            // 画完第一帧：补满再淡出
+      var wait = MIN_SHOW - (nowMs() - born);
+      if (wait > 0) {
+        /* 先补到满格（让人看见「好了」），再按剩余时间淡出 */
+        step(100);
+        G.setTimeout(function () { hide(); }, wait);
+      } else {
+        step(100);
+        hide();
+      }
+    },
+    hide: function () { hide(0); },              // 出错兜底：立刻让位给错误框
+    fail: function (msg) {
+      if (gone || !grab()) return;
+      if (msg && textEl) textEl.textContent = msg;
+      box.classList.remove('mgl-real');
+      box.classList.add('mgl-fail');
+    }
+  };
+
+  /* 8 秒还没画完 ⇒ 说句实话。这句话通常要等主线程松手才显示得出来，
+     而那正是用户开始怀疑「是不是挂了」的时候。 */
+  watchdog = G.setTimeout(function () {
+    if (!gone && textEl) textEl.textContent = t('比预期慢一些，仍在计算布局…');
+  }, 8000);
+
+  grab();
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+
+<div id="viewport" aria-hidden="true">
+  <canvas id="layer-cloud"></canvas>
+  <canvas id="layer-graph"></canvas>
+
+  <canvas id="layer-read"></canvas>
+</div>
+
+
+<div id="mobile-intro" hidden>
+  <header><strong data-t="星图">星图</strong><span></span></header>
+  <footer>轻点学科进入 · 双指缩放地图</footer>
+</div>
+<div id="search-box" class="floating">
+  <a class="mg-mark" href="index.html" title="全部概念" data-t-title="全部概念" aria-label="全部概念" data-t-aria="全部概念"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="ln" d="M8 9 23 15 12 25"/><circle class="st" cx="8" cy="9" r="3.1"/><circle class="st b" cx="23" cy="15" r="3.6"/><circle class="st" cx="12" cy="25" r="3.1"/></svg></a>
+  <span class="search-icon" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width="14" height="14"><path d="M7 1a6 6 0 1 0 3.7 10.7l3.3 3.3 1-1-3.3-3.3A6 6 0 0 0 7 1Zm0 1.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z"/></svg>
+  </span>
+  <input id="search-input" type="text" enterkeyhint="search" placeholder="搜索节点：定理 / 定义 / 关键词…"
+         data-t-ph="搜索节点：定理 / 定义 / 关键词…"
+         autocomplete="off" autocorrect="off" spellcheck="false"
+         role="combobox" aria-expanded="false" aria-controls="search-results"
+         aria-autocomplete="list" aria-label="搜索节点" data-t-aria="搜索节点" />
+  <button id="search-clear" aria-label="清空搜索" type="button">×</button>
+  <kbd class="search-kbd">/</kbd>
+  <div id="search-results" class="hidden" role="listbox" aria-label="搜索结果" data-t-aria="搜索结果"></div>
+
+  <div id="search-live" class="sr-live" role="status" aria-live="polite"></div>
+</div>
+
+
+<div id="toolbar" class="floating" role="toolbar" aria-label="星图工具" data-t-aria="星图工具">
+
+  <span class="tb-group">
+  <button data-act="zoom-in"  class="tb-icon" title="放大（+）" data-t-title="放大（+）" aria-label="放大" data-t-aria="放大"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+  <button data-act="zoom-out" class="tb-icon" title="缩小（−）" data-t-title="缩小（−）" aria-label="缩小" data-t-aria="缩小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button>
+  <button data-act="fit"      class="tb-icon" title="适配全部节点（0）" data-t-title="适配全部节点（0）" aria-label="适配全部节点" data-t-aria="适配全部节点"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/><circle cx="10" cy="10" r="1.6"/></svg></button>
+  </span>
+  <span class="tb-sep"></span>
+  <span class="tb-group">
+  <button data-act="toggle-trunk"    class="toggle" title="主干模式：只留学习主线上的节点（缩小时它们的名字也先出现）" data-t-title="主干模式：只留学习主线上的节点（缩小时它们的名字也先出现）" data-t="主干">主干</button>
+  <button data-act="toggle-defs"    class="toggle on" title="显示 / 隐藏「主题归属」蓝线" data-t-title="显示 / 隐藏「主题归属」蓝线" data-t="归属线">归属线</button>
+  <button data-act="toggle-labels"  class="toggle on" title="显示 / 隐藏节点名称" data-t-title="显示 / 隐藏节点名称" data-t="名称">名称</button>
+  <button data-act="toggle-explore" class="toggle" title="探索模式：提亮正文引用并提前显示名称" data-t-title="探索模式：提亮正文引用并提前显示名称" data-t="探索">探索</button>
+  <button data-act="toggle-alledges" class="toggle" title="全部连线：聚焦时也保留其他关系的连线" data-t-title="全部连线：聚焦时也保留其他关系的连线" data-t="全部连线">全部连线</button>
+  <button data-act="toggle-wheel"  class="toggle on" title="滚轮：缩放 ⇄ 平移" data-t-title="滚轮：缩放 ⇄ 平移" data-t="滚轮·缩放">滚轮·缩放</button>
+  </span>
+  <span class="tb-sep"></span>
+  <span class="tb-group">
+
+  <button data-act="lang" id="tb-lang" class="toggle" title="界面语言：中文 / English">EN</button>
+
+  <a class="tb-home tb-icon" href="index.html" title="恢复初始视图" data-t-title="恢复初始视图" aria-label="全图" data-t-aria="全图"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9.2 10 3.8l6.5 5.4M5.5 7.8v8.2h9V7.8"/></svg></a>
+  <button data-act="settings" id="tb-settings" title="设置：显示 / 隐藏界面元素" data-t-title="设置：显示 / 隐藏界面元素" aria-expanded="false" aria-controls="settings" class="tb-icon" aria-label="设置" data-t-aria="设置"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2.1M10 15.1v2.1M2.8 10h2.1M15.1 10h2.1M4.9 4.9l1.5 1.5M13.6 13.6l1.5 1.5M4.9 15.1l1.5-1.5M13.6 6.4l1.5-1.5"/></svg></button>
+  </span>
+  <button id="mobile-more" aria-label="更多工具" aria-expanded="false" type="button">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h.2m6.7 0h.2m6.7 0h.2" stroke-width="3.5"/></svg>
+  </button>
+</div>
+
+
+<div id="settings-scrim" class="hidden"></div>
+<div id="settings" class="hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="set-head">
+    <b id="settings-title" data-t="设置">设置</b>
+    <button id="settings-close" type="button" title="关闭（Esc）" data-t-title="关闭（Esc）" aria-label="关闭设置" data-t-aria="关闭设置">×</button>
+  </div>
+  <div class="set-body">
+    <div class="set-title" data-t="外观">外观</div>
+    <label class="set-row set-row-select"><span data-t="主题">主题</span>
+      <select id="set-theme" aria-label="主题">
+        <option value="light" data-t="浅色">浅色</option>
+        <option value="dark" data-t="深色">深色</option>
+        <option value="auto" data-t="跟随浏览器主题">跟随浏览器主题</option>
+      </select>
+    </label>
+    <div class="set-sep"></div>
+    <div class="set-title" data-t="界面元素">界面元素</div>
+    <label class="set-row"><input type="checkbox" data-ui="search" checked> <span data-t="搜索框">搜索框</span></label>
+    <label class="set-row"><input type="checkbox" data-ui="legend" checked> <span data-t="图例（左下）">图例（左下）</span></label>
+    <label class="set-row"><input type="checkbox" data-ui="hint" checked> <span data-t="底部说明（标题与操作提示）">底部说明（标题与操作提示）</span></label>
+    <div class="set-sep"></div>
+    <div class="set-title" data-t="画布上的名字">画布上的名字</div>
+
+    <div id="set-canvaslang" class="set-row">
+      <label class="set-rad"><input type="radio" name="canvaslang" value="follow" checked> <span data-t="跟随界面语言">跟随界面语言</span></label>
+      <label class="set-rad"><input type="radio" name="canvaslang" value="zh"> <span data-t="中文名">中文名</span></label>
+      <label class="set-rad"><input type="radio" name="canvaslang" value="en"> <span data-t="英文名（没有的回落中文）">英文名（没有的回落中文）</span></label>
+    </div>
+    <div class="set-sep"></div>
+    <div class="set-title" data-t="已读标记">已读标记</div>
+
+    <label class="set-row"><input type="checkbox" id="set-readshow" checked> <span data-t="图上显示已读标记（绿环）">图上显示已读标记（绿环）</span></label>
+    <div class="set-row set-row-btn"><button type="button" id="set-readreset" data-readreset data-t="清空已读进度">清空已读进度</button></div>
+
+    <div class="set-row set-row-btn">
+      <button type="button" id="set-readexport" data-readexport data-t="导出已读进度（JSON）">导出已读进度（JSON）</button>
+      <button type="button" id="set-readimport" data-readimport data-t="导入已读进度（JSON）">导入已读进度（JSON）</button>
+    </div>
+    <input type="file" id="set-readfile" accept=".json,application/json" class="hidden">
+    <div class="set-hint hidden" id="set-readwarn" data-t="⚠️ 浏览器不允许本地存储（无痕模式 / 受限的 file://）—— 进度只在本页有效，可以导出成文件留着">⚠️ 浏览器不允许本地存储（无痕模式 / 受限的 file://）—— 进度只在本页有效，可以导出成文件留着</div>
+    <div class="set-hint hidden" id="set-readonce" role="status"></div>
+    <div class="set-sep"></div>
+  </div>
+</div>
+
+
+<div id="legend" class="floating"></div>
+
+
+<aside id="panel" class="floating hidden" aria-live="polite">
+  <div id="panel-tools">
+    <button id="node-tools" aria-expanded="false" type="button">概念操作</button>
+    <button id="sheet-toggle" aria-expanded="false" type="button">展开阅读</button>
+    <button id="panel-close" aria-label="关闭详情" title="关闭（Esc）">×</button>
+  </div>
+  <div id="panel-body"></div>
+</aside>
+<div id="hint" class="floating">
+  <h1 data-t="星图">星图</h1>
+  <details>
+    <summary data-t="这是什么 · 怎么用">这是什么 · 怎么用</summary>
+    <p class="touch-guide">轻点学科放大，单指拖动，双指缩放。点搜索框左侧图标查看全部概念。</p>
+    <p data-t="拖动画布平移，滚轮缩放。按 / 搜索，按 0 查看全图，按 Esc 关闭详情。">拖动画布平移，滚轮缩放。按 / 搜索，按 0 查看全图，按 Esc 关闭详情。</p>
+    <p data-t="蓝线表示主题归属，灰色虚线表示正文引用，点「探索」以紫色突出显示。">蓝线表示主题归属，灰色虚线表示正文引用，点「探索」以紫色突出显示。</p>
+    <footer id="copyright">
+      <strong data-t="© 2026 星图 · 保留所有权利">© 2026 星图 · 保留所有权利</strong>
+      <p data-t="未经授权，禁止复制、转载或将本站原创内容用于商业用途。">未经授权，禁止复制、转载或将本站原创内容用于商业用途。</p>
+      <p data-t="第三方开源组件遵循各自的许可证。">第三方开源组件遵循各自的许可证。</p>
+      <span>
+        <a href="src/LICENSE.txt" target="_blank" data-t="界面组件许可证">界面组件许可证</a> ·
+        <a href="src/ui/KaTeX-LICENSE.txt" target="_blank" data-t="公式排版组件许可证">公式排版组件许可证</a>
+      </span>
+    </footer>
+  </details>
+</div>
+<script src="src/ui/ui.en.js"></script>
+<script src="src/ui/katex.min.js"></script>
+
+<script src="src/core/config.js"></script>
+<script src="src/core/util.js"></script>
+
+<script src="src/core/i18n.js"></script>
+<script src="src/core/camera.js"></script>
+<script src="src/core/graph.js"></script>
+<script src="src/core/layers.js"></script>
+<script src="src/core/layoutcache.js"></script>
+<script src="src/core/freelayout.js"></script>
+<script src="src/core/layout.js"></script>
+<script src="src/core/nodesize.js"></script>
+<script src="src/core/density.js"></script>
+<script src="src/core/background.js"></script>
+<script src="src/core/renderer.js"></script>
+<script src="src/core/worldbitmap.js"></script>
+<script src="src/core/interaction.js"></script>
+<script src="src/core/fanpicker.js"></script>
+<script src="src/core/search.js"></script>
+<script src="src/core/panel.js"></script>
+<script src="src/core/visibility.js"></script>
+
+<script src="src/core/readstate.js"></script>
+
+<script src="src/core/xlink.js"></script>
+<script src="概念数据.js"></script>
+<script src="map.js"></script>
+<script src="主干.js"></script>
+<script src="reader.js"></script>
+<script src="layout.js"></script>
+<script src="positions.js"></script>
+<script src="src/core/export.js"></script>
+<script src="src/core/app.js"></script>
+</body>
+</html>

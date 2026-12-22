@@ -121,7 +121,7 @@ window.addEventListener('error', function (e) {
   window.__mgFatal(e.error || e.message || '脚本执行出错');
 }, true);
 </script>
-<meta name="math-map-version" content="7cfc4078e620b823ffc6">
+<meta name="star-map-version" content="df2e4ff95bb11201fd32">
 </head>
 <body>
 <div id="mg-loading" role="status" aria-live="polite">
@@ -222,7 +222,7 @@ window.MG = window.MG || {};
 <div id="viewport" aria-hidden="true">
   <canvas id="layer-cloud"></canvas>
   <canvas id="layer-graph"></canvas>
-  
+
   <canvas id="layer-read"></canvas>
 </div>
 
@@ -244,13 +244,13 @@ window.MG = window.MG || {};
   <button id="search-clear" aria-label="清空搜索" type="button">×</button>
   <kbd class="search-kbd">/</kbd>
   <div id="search-results" class="hidden" role="listbox" aria-label="搜索结果" data-t-aria="搜索结果"></div>
-  
+
   <div id="search-live" class="sr-live" role="status" aria-live="polite"></div>
 </div>
 
 
 <div id="toolbar" class="floating" role="toolbar" aria-label="星图工具" data-t-aria="星图工具">
-  
+
   <span class="tb-group">
   <button data-act="zoom-in"  class="tb-icon" title="放大（+）" data-t-title="放大（+）" aria-label="放大" data-t-aria="放大"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
   <button data-act="zoom-out" class="tb-icon" title="缩小（−）" data-t-title="缩小（−）" aria-label="缩小" data-t-aria="缩小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button>
@@ -267,9 +267,9 @@ window.MG = window.MG || {};
   </span>
   <span class="tb-sep"></span>
   <span class="tb-group">
-  
+
   <button data-act="lang" id="tb-lang" class="toggle" title="界面语言：中文 / English">EN</button>
-  
+
   <a class="tb-home tb-icon" href="index.html" title="恢复初始视图" data-t-title="恢复初始视图" aria-label="全图" data-t-aria="全图"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9.2 10 3.8l6.5 5.4M5.5 7.8v8.2h9V7.8"/></svg></a>
   <button data-act="settings" id="tb-settings" title="设置：显示 / 隐藏界面元素" data-t-title="设置：显示 / 隐藏界面元素" aria-expanded="false" aria-controls="settings" class="tb-icon" aria-label="设置" data-t-aria="设置"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2.1M10 15.1v2.1M2.8 10h2.1M15.1 10h2.1M4.9 4.9l1.5 1.5M13.6 13.6l1.5 1.5M4.9 15.1l1.5-1.5M13.6 6.4l1.5-1.5"/></svg></button>
   </span>
@@ -301,7 +301,7 @@ window.MG = window.MG || {};
     <label class="set-row"><input type="checkbox" data-ui="hint" checked> <span data-t="底部说明（标题与操作提示）">底部说明（标题与操作提示）</span></label>
     <div class="set-sep"></div>
     <div class="set-title" data-t="画布上的名字">画布上的名字</div>
-    
+
     <div id="set-canvaslang" class="set-row">
       <label class="set-rad"><input type="radio" name="canvaslang" value="follow" checked> <span data-t="跟随界面语言">跟随界面语言</span></label>
       <label class="set-rad"><input type="radio" name="canvaslang" value="zh"> <span data-t="中文名">中文名</span></label>
@@ -309,10 +309,10 @@ window.MG = window.MG || {};
     </div>
     <div class="set-sep"></div>
     <div class="set-title" data-t="已读标记">已读标记</div>
-    
+
     <label class="set-row"><input type="checkbox" id="set-readshow" checked> <span data-t="图上显示已读标记（绿环）">图上显示已读标记（绿环）</span></label>
     <div class="set-row set-row-btn"><button type="button" id="set-readreset" data-readreset data-t="清空已读进度">清空已读进度</button></div>
-    
+
     <div class="set-row set-row-btn">
       <button type="button" id="set-readexport" data-readexport data-t="导出已读进度（JSON）">导出已读进度（JSON）</button>
       <button type="button" id="set-readimport" data-readimport data-t="导入已读进度（JSON）">导入已读进度（JSON）</button>
