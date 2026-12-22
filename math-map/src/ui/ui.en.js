@@ -1,5 +1,5 @@
 /* ==========================================================================
-   数学星图 · 界面文案英文表（T2.4）
+   星图 · 界面文案英文表（T2.4）
    --------------------------------------------------------------------------
    ⭐ **键就是中文原文**（见 src/core/i18n.js 的说明）：
      调用点写 `MG.t('图例')`，英文模式查这张表，查不到就显示中文。
@@ -57,7 +57,13 @@ MG.uiEn = {
     '缩小': 'Zoom out',
     '适配全部节点': 'Fit all nodes',
     '站点首页': 'Site home',
-    '数学星图 MathGalaxy · 站点首页': 'MathGalaxy · site home',
+    '星图': 'Star Map',
+    '© 2026 星图 · 保留所有权利': '© 2026 Star Map · All rights reserved',
+    '未经授权，禁止复制、转载或将本站原创内容用于商业用途。':
+      'Permission is required to copy or republish this site’s original content or to use it commercially.',
+    '第三方开源组件遵循各自的许可证。': 'Third-party open source components are subject to their own licenses.',
+    '界面组件许可证': 'Interface license',
+    '公式排版组件许可证': 'Math typesetting license',
 
     /* ------------------------------------------------------ 设置窗口 */
     '设置': 'Settings',
@@ -135,7 +141,7 @@ MG.uiEn = {
     '全部': 'All',
     '（空）': '(empty)',
     '跳过去看': 'Jump to it',
-    '数学板块': 'Fields',
+    '学科板块': 'Fields',
     '导出当前视图（{n} 点 / {k} 线）': 'Export current view ({n} nodes / {k} edges)',
     '子图 JSON': 'Subgraph JSON',
     '点色块 = 显示 / 隐藏 · 点名字 = 跳过去看 · 点层号 = 只看那一层以下':
@@ -220,7 +226,7 @@ MG.uiEn = {
     '导入已读进度（JSON）': 'Import reading progress (JSON)',
     '已导出 {n} 条已读记录：{名}': 'Exported {n} read records: {名}',
     '导出失败：{因}': 'Export failed: {因}',
-    '导入失败：这不是 MathGalaxy 的已读进度文件': 'Import failed: not a MathGalaxy reading-progress file',
+    '导入失败：请选择星图导出的已读进度文件': 'Import failed: choose a reading progress file exported from Star Map',
     '导入失败：文件读不出来': 'Import failed: the file could not be read',
     '已导入：文件里 {n} 条，其中 {新} 条是新的（导入是并集，不会删掉本地已有的）':
       'Imported: {n} records in the file, {新} of them new (import merges — local records are kept)',

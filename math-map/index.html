@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
-<title>数学概念地图</title>
+<title data-t="星图">星图</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M9 9 23 15 12 24' stroke='%233552d8' stroke-width='1.7' fill='none' opacity='.5'/><circle cx='9' cy='9' r='3.2' fill='%233552d8'/><circle cx='23' cy='15' r='3.6' fill='%23a8741a'/><circle cx='12' cy='24' r='3.2' fill='%233552d8'/></svg>">
 <link rel="stylesheet" href="src/ui/styles.css" />
 <script>
@@ -84,7 +84,6 @@ html[data-theme="dark"] #mgl-fill { background: linear-gradient(90deg, #7d93e6, 
 @keyframes mgl-creep { from { transform: scaleX(.04); } to { transform: scaleX(.88); } }
 #mg-loading.mgl-real #mgl-fill { animation: none; transition: transform .35s ease-out; }
 #mg-loading.mgl-fail #mgl-fill { background: #d0483c; }
-#mgl-hint { margin-top: 26px; font-size: 10.5px; letter-spacing: .32em; text-transform: uppercase; color: var(--ink-faint, #b7bcc4); }
 /* 关了 JS 时显示：静态索引页，不是隐藏文字（<noscript> 只在不跑脚本时渲染） */
 #mg-noscript { max-width: 720px; margin: 48px auto; padding: 0 20px; font-size: 14px; line-height: 1.8; color: #1c1c1e; }
 #mg-noscript h1 { font-size: 22px; margin: 0 0 12px; }
@@ -99,7 +98,7 @@ html[data-theme="dark"] #mgl-fill { background: linear-gradient(90deg, #7d93e6, 
 <script>
 window.__mgFatal = function (err) {
   var msg = (err && (err.stack || err.message)) || String(err || '未知错误');
-  if (window.console) console.error('[数学星图]', err);
+  if (window.console) console.error('[星图]', err);
   var show = function () {
     /* 先撤掉首屏那层（z-index 200），否则错误框（99）永远被它盖住 */
     if (window.MG && window.MG.loading) { try { window.MG.loading.hide(); } catch (e) {} }
@@ -111,7 +110,7 @@ window.__mgFatal = function (err) {
       'border-left:3px solid #D0483C;border-radius:10px;padding:14px 16px;' +
       'box-shadow:0 12px 40px rgba(0,0,0,.16);white-space:pre-wrap;' +
       'font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#3a2020';
-    box.textContent = '数学星图出错了（多半是某个内容包写错了）：\n\n' + msg;
+    box.textContent = '星图出错了（多半是某个内容包写错了）：\n\n' + msg;
     document.body.appendChild(box);
   };
   if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
@@ -122,15 +121,14 @@ window.addEventListener('error', function (e) {
   window.__mgFatal(e.error || e.message || '脚本执行出错');
 }, true);
 </script>
-<meta name="math-map-version" content="d97e4df8a1ee022b71fc">
+<meta name="math-map-version" content="7cfc4078e620b823ffc6">
 </head>
 <body>
 <div id="mg-loading" role="status" aria-live="polite">
   <div id="mgl-mark" aria-hidden="true"><b></b><b></b><i></i><i></i><i></i></div>
-  <div id="mgl-name">数学概念地图</div>
+  <div id="mgl-name" data-t="星图">星图</div>
   <div id="mgl-text" data-t="正在点亮星空…">正在点亮星空…</div>
   <div id="mgl-bar"><span id="mgl-fill"></span></div>
-  <div id="mgl-hint">MathGalaxy</div>
 </div>
 <script>
 /* 首屏加载界面 —— 故意内联、不用任何模块：它必须比所有 src/core 更早可用。
@@ -230,7 +228,7 @@ window.MG = window.MG || {};
 
 
 <div id="mobile-intro" hidden>
-  <header><strong>数学概念地图</strong><span></span></header>
+  <header><strong data-t="星图">星图</strong><span></span></header>
   <footer>轻点学科进入 · 双指缩放地图</footer>
 </div>
 <div id="search-box" class="floating">
@@ -339,13 +337,21 @@ window.MG = window.MG || {};
   <div id="panel-body"></div>
 </aside>
 <div id="hint" class="floating">
-  <h1>数学星图</h1>
+  <h1 data-t="星图">星图</h1>
   <details>
     <summary data-t="这是什么 · 怎么用">这是什么 · 怎么用</summary>
     <p class="touch-guide">轻点学科放大，单指拖动，双指缩放。点搜索框左侧图标查看全部概念。</p>
     <p data-t="拖动画布平移，滚轮缩放。按 / 搜索，按 0 查看全图，按 Esc 关闭详情。">拖动画布平移，滚轮缩放。按 / 搜索，按 0 查看全图，按 Esc 关闭详情。</p>
     <p data-t="蓝线表示主题归属，灰色虚线表示正文引用，点「探索」以紫色突出显示。">蓝线表示主题归属，灰色虚线表示正文引用，点「探索」以紫色突出显示。</p>
-    <p>界面基于 MathGalaxy · bingyingzizz · <a href="src/LICENSE.txt" target="_blank">MIT</a></p>
+    <footer id="copyright">
+      <strong data-t="© 2026 星图 · 保留所有权利">© 2026 星图 · 保留所有权利</strong>
+      <p data-t="未经授权，禁止复制、转载或将本站原创内容用于商业用途。">未经授权，禁止复制、转载或将本站原创内容用于商业用途。</p>
+      <p data-t="第三方开源组件遵循各自的许可证。">第三方开源组件遵循各自的许可证。</p>
+      <span>
+        <a href="src/LICENSE.txt" target="_blank" data-t="界面组件许可证">界面组件许可证</a> ·
+        <a href="src/ui/KaTeX-LICENSE.txt" target="_blank" data-t="公式排版组件许可证">公式排版组件许可证</a>
+      </span>
+    </footer>
   </details>
 </div>
 <script src="src/ui/ui.en.js"></script>

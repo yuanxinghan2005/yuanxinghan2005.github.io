@@ -2,6 +2,7 @@
 (function(MG){
   'use strict';
   const U=MG.util, local=MG.local, en=MG.isEn;
+  const copyright=document.getElementById('copyright');
   const tr=(zh,eng)=>en?eng:zh;
   function item(root,tag,name,cls){
     const el=document.createElement(tag);
@@ -124,10 +125,10 @@
     document.body.className='reader';
     document.body.replaceChildren();
     const page=item(document.body,'article');
-    const back=item(page,'a',tr('← 数学概念地图','← Local Atlas'));
+    const back=item(page,'a','← '+MG.t('星图'));
     back.href='index.html'+(n?'#n='+n.id:'');
     if(!n){item(page,'h1',tr('未找到该概念','Concept not found'));return}
-    document.title=n.title+' · 数学概念地图';
+    document.title=n.title+' · '+MG.t('星图');
     const graph=MG.buildGraph(MG.packs,MG.regions,MG.clusters);
     MG.computeLayers(graph);
     U.setNodeTable(graph.byId);
@@ -153,5 +154,7 @@
     }
     item(page,'h2',tr('我的笔记','My notes'));
     local.attachNote(page,n);
+    MG.applyStatic(copyright);
+    page.append(copyright);
   };
 })(window.MG);

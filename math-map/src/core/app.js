@@ -1,5 +1,5 @@
 /* ==========================================================================
-   数学星图 · 应用装配
+   星图 · 应用装配
    --------------------------------------------------------------------------
    把「数据（MG.packs / MG.regions）」与「引擎」接起来：
    建图 → 布局 → 相机 → 渲染 → 交互 → 搜索 → 面板 → 工具条
@@ -37,7 +37,7 @@
 
     /* 界面语言（T2.4）：先把 index.html 里写死的静态文案按语言填一遍。
        英文模式下同时给 <html> 打 lang="en"（CSS 与读屏都靠它）。 */
-    MG.applyStatic(document.body);
+    MG.applyStatic(document);
     if (MG.isEn) document.documentElement.setAttribute('lang', 'en');
     /* 设置窗里那两个计数原来是**写死的**，内容一长就没人更新（旧值早就错了）。
        这里改成从数据现算 —— ⛔ 界面上的数量不许手写。 */
@@ -122,7 +122,6 @@
     intro.querySelector('span').textContent = graph.sectors.length + (MG.isEn?' subjects · ':' 个学科 · ') +
       graph.nodes.length + (MG.isEn?' concepts':' 个概念');
     if (MG.isEn) {
-      intro.querySelector('strong').textContent = 'Math Concept Map';
       intro.querySelector('footer').textContent = 'Tap a subject · Pinch to zoom';
     }
     /* 布局三条路（优先级从高到低）：
@@ -152,7 +151,7 @@
           : '预计算布局不可用，正在恢复性现算（十余秒）…');
       }
       if (graph.layoutMode === 'cold-recovery') {
-        console.error('[数学星图] 生产产物里的预计算布局缺失/过期/不兼容，进入恢复模式冷算。'
+        console.error('[星图] 生产产物里的预计算布局缺失/过期/不兼容，进入恢复模式冷算。'
           + '官方构建本应保证它存在——请重新运行 bun tools/build.mjs。');
       }
       MG.computeLayout(graph);
@@ -166,7 +165,7 @@
        ⛔ 不在每帧里查表。见 src/core/i18n.js 的 localizeDisplay。 */
     MG.localizeDisplay(graph);
     if (graph.warnings.length) {
-      console.warn('[数学星图] 数据校验提示：\n' + graph.warnings.join('\n'));
+      console.warn('[星图] 数据校验提示：\n' + graph.warnings.join('\n'));
     }
     /* 设置窗里「全部概念索引（N 个）」的 N 从图现算（原来写死 706，早就不对了）。
        ⚠️ 概念页的条数 = 节点数，与 dist/_sitepages 的规则一致（`graph.nodes.length`）。 */
@@ -766,7 +765,7 @@
       return new URL('index.html?read=' + encodeURIComponent(id), location.href).href;
     }
     function citeText(id) {
-      return copyText('数学概念地图 · ' + view.graph.byId[id].title + '\n' + pageHref(id));
+      return copyText(tf('星图') + ' · ' + view.graph.byId[id].title + '\n' + pageHref(id));
     }
     /** 复制：先走异步剪贴板，失败退回 execCommand，再失败就如实报 false。 */
     function copyText(text) {
@@ -1253,14 +1252,14 @@
     /* ------------------------------------------------ 已读进度：导出 / 导入 */
     /* 进度是**私人状态**（localStorage），换设备 / 清缓存就没了 —— 用户要求给一条
        「自己搬」的路，⛔ 但**不做云同步**（那要账号、要服务端，和零依赖冲突）。
-       文件格式带 app/kind，导入时先认出自己的文件再并集合并（不删本地已有的）。 */
+       保留原有的 MathGalaxy 文件标识，确保新旧版本能互相导入进度。 */
     function exportRead() {
       var ids = reads.readIds().slice().sort();
       var payload = {
         app: 'MathGalaxy', kind: 'read-progress', version: 1,
         savedAt: new Date().toISOString(), count: ids.length, ids: ids
       };
-      var name = 'mathgalaxy-read-' + new Date().toISOString().slice(0, 10) + '.json';
+      var name = tf('星图') + '-read-' + new Date().toISOString().slice(0, 10) + '.json';
       try {
         var blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
         var url = URL.createObjectURL(blob);
@@ -1287,7 +1286,7 @@
           var data = null;
           try { data = JSON.parse(String(fr.result)); } catch (err) { data = null; }
           if (!data || data.app !== 'MathGalaxy' || !data.ids || typeof data.ids.forEach !== 'function') {
-            setReadNote(MG.t('导入失败：这不是 MathGalaxy 的已读进度文件'), 'warn');
+            setReadNote(MG.t('导入失败：请选择星图导出的已读进度文件'), 'warn');
             return;
           }
           var before = reads.readCount();
@@ -1338,7 +1337,7 @@
     /*
       图例同时是「显示 / 隐藏」的控制面板：
         · 节点类别（公理 / 定义 / …）  点一下 = 整类显示或隐藏
-        · 数学板块 / 星团              点色块 = 整块显示或隐藏，点名字 = 跳过去看
+        · 学科板块 / 星团              点色块 = 整块显示或隐藏，点名字 = 跳过去看
       三态靠色块的样子表示：实心 = 全显示，半透明 + 橙数字 = 藏了一部分，空心 = 全藏了。
     */
 
@@ -1473,7 +1472,7 @@
           (kind==='analogy' && !C.exploreMode && !C.showAllEdges ? '<small>'+U.escapeHtml(tf('点「探索」突出显示'))+'</small>':'')+'</span>':'';
       }).join('');
 
-      /* ---------- 数学板块：**大板块 → 领域 → 星团**（三级折叠） ----------
+      /* ---------- 学科板块：**大板块 → 领域 → 星团**（三级折叠） ----------
          ⭐ 2026-10-17：原来是「领域 → 星团」两层平铺，60 个团全摊开 ⇒ 图例占掉
             17% 的屏幕还得滚动。改成三级：
               · 大板块默认**展开**（于是能一眼看到 9 个领域的分布）；
@@ -1625,7 +1624,7 @@
         '<div class="lg-group"><div class="lg-title">' + layerTitle + '</div>' +
         '<div class="lg-row lg-layers">' + layerChips + '</div></div>' +
         subGroup +
-        '<div class="lg-group"><div class="lg-title">' + U.escapeHtml(tf('数学板块')) + '<button class="lg-catalog" type="button" aria-haspopup="dialog">'+U.escapeHtml(tf('全部概念'))+' ↗</button></div>'  +
+        '<div class="lg-group"><div class="lg-title">' + U.escapeHtml(tf('学科板块')) + '<button class="lg-catalog" type="button" aria-haspopup="dialog">'+U.escapeHtml(tf('全部概念'))+' ↗</button></div>'  +
         '<div class="lg-sectors">' + sectorRows + '</div></div>' +
         exportGroup +
         '<div class="lg-hint">' + U.escapeHtml(legendHint) + '</div>' +
@@ -1700,10 +1699,10 @@
         exb.textContent = res && res.ok ? '✓' : '×';
         setTimeout(function () { exb.textContent = old; }, 1200);
         if (res && res.ok) {
-          console.log('[数学星图] 已导出 ' + res.name + '（' + res.nodes + ' 点 / ' +
+          console.log('[星图] 已导出 ' + res.name + '（' + res.nodes + ' 点 / ' +
             res.edges + ' 线 / ' + res.bytes + ' 字节）');
         } else {
-          console.error('[数学星图] 导出失败：' + ((res && res.reason) || '未知原因'));
+          console.error('[星图] 导出失败：' + ((res && res.reason) || '未知原因'));
         }
         return;
       }
@@ -2508,7 +2507,7 @@
           cloudTex = null;
           MG.background.loadPrecomputedTexture(graph.densityTex, function (tex) {
             if (tex) { cloudTex = tex; cloudDrawn.tex = null; }
-            else { console.warn('[数学星图] 预计算密度纹理解码失败，回退到现算（恢复路径）'); cloudDirty = true; }
+            else { console.warn('[星图] 预计算密度纹理解码失败，回退到现算（恢复路径）'); cloudDirty = true; }
             requestDraw();
           });
         } else if (dcfg && dcfg.enabled && graph.layoutFromPre && graph.densityAnchors) {
@@ -2632,7 +2631,7 @@
         if (!res || !res.packs.length) return;
         res.packs.forEach(function (p) {
           var v = MG.loader.validatePack(p);
-          if (!v.ok) { console.warn('[数学星图] 外部内容包有问题：', p.name, v.errs); }
+          if (!v.ok) { console.warn('[星图] 外部内容包有问题：', p.name, v.errs); }
         });
         var packs = localPacks.concat(res.packs);
         graph = MG.buildGraph(packs, MG.regions, MG.clusters);
@@ -2658,7 +2657,7 @@
         start();
 
 
-        console.info('[数学星图] 已并入 ' + res.loaded + ' 个外部内容包。');
+        console.info('[星图] 已并入 ' + res.loaded + ' 个外部内容包。');
       });
     }
 
@@ -2691,7 +2690,7 @@
   /* ------------------------------------------------------ 出错时的兜底 */
   /* 万一某个数据包写错了，至少让人看见「哪儿错了」，而不是一片白屏。 */
   function fatal(err) {
-    console.error('[数学星图] 启动失败：', err);
+    console.error('[星图] 启动失败：', err);
     if (typeof global.__mgFatal === 'function') { global.__mgFatal(err); return; }
     if (document.getElementById('mg-fatal')) return;
     var box = document.createElement('div');
@@ -2701,7 +2700,7 @@
       'background:#fff;border:1px solid rgba(200,60,60,.35);border-left:3px solid #D0483C;' +
       'border-radius:10px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.16);' +
       'font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#3a2020;white-space:pre-wrap';
-    box.textContent = '数学星图启动出错（多半是某个内容包写错了）：\n\n' +
+    box.textContent = '星图启动出错（多半是某个内容包写错了）：\n\n' +
       ((err && (err.stack || err.message)) || String(err));
     document.body.appendChild(box);
   }
