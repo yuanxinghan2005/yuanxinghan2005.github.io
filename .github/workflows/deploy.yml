@@ -7,7 +7,8 @@ on:
       - main
     paths:
       - "assets/**"
-      - "math-map/**"
+      - "star-map/**"
+      - "math-map/index.html"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -35,7 +36,8 @@ on:
       - main
     paths:
       - "assets/**"
-      - "math-map/**"
+      - "star-map/**"
+      - "math-map/index.html"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -72,16 +74,18 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Prepare the map at / and /math-map/
+      - name: Prepare the map at / and /star-map/ with a redirect from /math-map/
         run: |
-          test -s math-map/概念数据.js
-          grep -q 'name="math-map-version"' math-map/index.html
-          mkdir _site
-          cp -R math-map/. _site/
-          cp -R math-map _site/math-map
+          test -s star-map/概念数据.js
+          grep -q 'name="star-map-version"' star-map/index.html
+          mkdir -p _site/math-map
+          cp -R star-map/. _site/
+          cp -R star-map _site/star-map
+          cp math-map/index.html _site/math-map/index.html
           printf '%s\n' xinghan.tech > _site/CNAME
           touch _site/.nojekyll
-          cmp _site/index.html _site/math-map/index.html
+          cmp _site/index.html _site/star-map/index.html
+          grep -q '/star-map/' _site/math-map/index.html
       - name: Publish only the map
         uses: JamesIves/github-pages-deploy-action@v4
         with:
