@@ -2,10 +2,27 @@
 #panel .pn-link .ds:empty {display:none}
 
 #panel .pn-h1 {overflow-wrap:anywhere}
-#hint h1::after {content:"MathGalaxy";font:inherit}
-
-@media(max-width:820px) {
-  #hint h1::after {display:none}
+#copyright{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;color:var(--ink-soft);font-size:13px;line-height:1.65}
+#copyright strong{color:var(--ink);font-weight:600}
+#copyright p{margin:3px 0;text-wrap:balance}
+#copyright a{display:inline-block;padding:3px 0}
+#hint #copyright{margin-top:8px;padding-top:6px;font-size:10px;line-height:1.45;letter-spacing:-.01em;color:color-mix(in srgb,var(--ink-soft) 70%,transparent)}
+#hint #copyright strong{display:block;color:var(--ink-soft);font-size:11px;font-weight:500}
+#hint #copyright p,#hint #copyright span{display:inline-block;max-width:100%;margin:0}
+#hint #copyright a{color:inherit;padding:1px 0}
+#hint #copyright a:is(:hover,:focus-visible){color:var(--ink-soft);text-decoration-color:currentColor}
+@media(pointer:coarse){
+  #hint #copyright a{padding:5px 0}
+}
+.reader #copyright{margin-top:36px;padding-top:16px}
+/* 展开时尽量居中，并为左侧图例和右侧详情留出空间。 */
+@media(min-width:981px),(min-width:821px) and (min-height:501px){
+  #legend.collapsed ~ #hint{--help-left:124px}
+  #panel:not(.hidden) + #hint{--help-right:428px}
+  #hint:has(details[open]){
+    left:50%;width:max-content;max-width:min(760px,100vw - var(--help-left,328px) - var(--help-right,14px));
+    transform:translateX(clamp(var(--help-left,328px) - 50vw,-50%,50vw - var(--help-right,14px) - 100%))
+  }
 }
 @media(min-width:821px) and (max-width:1149px){
   body:has(#panel:not(.hidden)) #legend:not(.collapsed){max-height:190px;max-width:224px}
@@ -131,7 +148,7 @@ body.reader{background:var(--bg);color:var(--ink);overflow:auto;position:static;
   #hint:not(:has(details[open])) h1{display:none}
   #hint:not(:has(details[open])) summary{min-height:32px;margin:0;color:var(--ink-soft);font-size:13px}
   #hint:not(:has(details[open])) summary:before{display:none}
-  #hint h1::after,#hint .touch-guide + p{display:none}
+  #hint .touch-guide + p{display:none}
   #hint summary{font-size:12px;min-height:20px}
   #hint .touch-guide{display:block}
   #hint:has(details[open]){width:min(360px,100vw - var(--edge-l) - var(--edge-r));text-align:left;z-index:12;font-size:14px;padding:14px;pointer-events:auto;max-height:55dvh;overflow:auto;background:var(--surface)}

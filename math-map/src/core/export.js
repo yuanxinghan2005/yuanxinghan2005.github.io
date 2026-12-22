@@ -1,5 +1,5 @@
 /* ==========================================================================
-   数学星图 · 导出（当前视图 → 子图 JSON / SVG / TikZ）
+   星图 · 导出（当前视图 → 子图 JSON / SVG / TikZ）
    --------------------------------------------------------------------------
    导出的是**你现在看到的这一块**：屏幕内（含一点点余量）的点，加上**这些点之间的线**。
 
@@ -94,7 +94,7 @@
       schema: 'local-atlas/subgraph/v1',
       version: version || '',
       generated: new Date().toISOString(),
-      source: '数学概念地图',
+      source: '星图',
       camera: { k: cam.k, cx: Math.round(center.x * 10) / 10, cy: Math.round(center.y * 10) / 10 },
       counts: { nodes: nodes.length, edges: edges.length },
       edgeKind: {
@@ -150,7 +150,7 @@
     var bubbles = [];
     out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
       '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + xml(T.font) + '">');
-    out.push('<title>' + xml('数学概念地图 · 当前视图' + (version ? '（' + version + '）' : '') +
+    out.push('<title>' + xml('星图 · 当前视图' + (version ? '（' + version + '）' : '') +
       ' · ' + c.nodes.length + ' 点 / ' + c.edges.length + ' 线') + '</title>');
     out.push('<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>');
 
@@ -243,9 +243,9 @@
     c.nodes.forEach(function (n) { byId[n.id] = n; });
 
     var out = [];
-    out.push('% 数学概念地图' + (version ? ' ' + version : '') + ' —— 当前视图导出');
+    out.push('% 星图' + (version ? ' ' + version : '') + ' —— 当前视图导出');
     out.push('% ' + c.nodes.length + ' 个节点 / ' + c.edges.length + ' 条边　' +
-      '本地数学概念地图');
+      '本地星图');
     out.push('% 需要 XeLaTeX + \\usepackage{ctex}（节点名是中文）；\\usepackage{tikz}');
     out.push('% 每个节点都带 \\label{n:<节点id>}，正文里可以 \\ref{n:local.id} 引用它。');
     out.push('');
@@ -332,7 +332,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
       return true;
     } catch (e) {
-      console.error('[数学星图] 导出失败', e);
+      console.error('[星图] 导出失败', e);
       return false;
     }
   }
@@ -350,7 +350,7 @@
       save: function (kind) {
         var text, name, mime;
         var c = collect(view, cam);
-        var base = 'mathgalaxy-' + c.nodes.length + 'pts-' + stamp();
+        var base = MG.t('星图') + '-' + c.nodes.length + 'pts-' + stamp();
         if (kind === 'json') { text = api.json(); name = base + '.json'; mime = 'application/json'; }
         else if (kind === 'svg') { text = api.svg(); name = base + '.svg'; mime = 'image/svg+xml'; }
         else { text = api.tikz(); name = base + '.tex'; mime = 'text/x-tex'; }
